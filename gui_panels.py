@@ -329,14 +329,14 @@ class PanneauChiffrementClassique(QWidget):
                 texte = blob.decode('utf-8', errors='replace')
                 k = int(self.curseur_cesar.value())
                 clair = caesar.dechiffrer(texte, k)
-                self.sortie_clair.set_text(clair)
+                self.sortie_clair.definir_texte(clair)
             elif self.algo == 'Vigenere':
                 from classical import vigenere
                 blob = self.entree_chiffre.vers_octets()
                 texte = blob.decode('utf-8', errors='replace')
                 cle = self.champ_cle_vigenere.text()
                 clair = vigenere.dechiffrer(texte, cle)
-                self.sortie_clair.set_text(clair)
+                self.sortie_clair.definir_texte(clair)
             elif self.algo == 'OTP':
                 from classical import otp
                 blob = self.entree_chiffre.vers_octets()
@@ -351,7 +351,7 @@ class PanneauChiffrementClassique(QWidget):
                 blob = self.entree_chiffre.vers_octets()
                 texte = blob.decode('utf-8', errors='replace')
                 clair = hill.dechiffrer(texte, mat, n)
-                self.sortie_clair.set_text(clair)
+                self.sortie_clair.definir_texte(clair)
         except Exception as e:
             self._afficher_erreur('Erreur dechiffrement', str(e))
 
@@ -359,13 +359,13 @@ class PanneauChiffrementClassique(QWidget):
         try:
             if self.algo == 'Caesar':
                 from classical import caesar
-                texte = self.entree_message.text()
+                texte = self.entree_message.texte()
                 k = int(self.curseur_cesar.value())
                 chiffre = caesar.chiffrer(texte, k)
                 self.sortie_chiffre.definir_octets(chiffre.encode('utf-8'))
             elif self.algo == 'Vigenere':
                 from classical import vigenere
-                texte = self.entree_message.text()
+                texte = self.entree_message.texte()
                 cle = self.champ_cle_vigenere.text()
                 chiffre = vigenere.chiffrer(texte, cle)
                 self.sortie_chiffre.definir_octets(chiffre.encode('utf-8'))
@@ -380,7 +380,7 @@ class PanneauChiffrementClassique(QWidget):
             elif self.algo == 'Hill':
                 from classical import hill
                 mat, n = self._analyser_matrice_hill()
-                texte = self.entree_message.text()
+                texte = self.entree_message.texte()
                 chiffre = hill.chiffrer(texte, mat, n)
                 self.sortie_chiffre.definir_octets(chiffre.encode('utf-8'))
         except Exception as e:
@@ -999,7 +999,7 @@ class PanneauChiffrementAsymetrique(QWidget):
                 c1 = int(c1s, 16)
                 c2 = int(c2s, 16)
                 M = elgamal.dechiffrer(p, x, c1, c2)
-                self.sortie_clair.set_text(str(M))
+                self.sortie_clair.definir_texte(str(M))
         except Exception as e:
             self._afficher_erreur('Erreur dechiffrement', str(e))
 
@@ -1024,7 +1024,7 @@ class PanneauChiffrementAsymetrique(QWidget):
             else:
                 from asymmetric import elgamal
                 p, g, y = self._cle_publique
-                txt = self.entree_message.text()
+                txt = self.entree_message.texte()
                 try:
                     M = int(txt)
                 except ValueError:
@@ -1136,7 +1136,7 @@ class PanneauChiffrementAsymetrique(QWidget):
         self.entree_message = ChampFormatte(
             'Message en clair',
             texte_defaut=('Hello RSA' if self.algo == 'RSA' else '12345'),
-            format_defaut='Plain',
+            format_defaut='Texte',
             multiligne=(self.algo == 'RSA'),
         )
         cote.body.addWidget(self.entree_message)
@@ -1367,7 +1367,7 @@ class PanneauChiffrementSymetrique(QWidget):
 
     def _taille_cle_modifiee(self, taille_str: str):
         taille = int(taille_str)
-        self.entree_cle_chiffre._gen_size = taille
+        self.entree_cle_chiffre._taille_gen = taille
         try:
             if len(self.entree_cle_chiffre.vers_octets()) != taille:
                 self.entree_cle_chiffre.definir_octets(secrets.token_bytes(taille))
@@ -1380,12 +1380,14 @@ class PanneauChiffrementSymetrique(QWidget):
         self.entree_iv_chiffre.setVisible(taille_iv > 0)
         self.entree_iv_dechiffre.setVisible(taille_iv > 0)
         if taille_iv > 0:
-            self.entree_iv_chiffre._gen_size = taille_iv
-            try:
-                if len(self.entree_iv_chiffre.vers_octets()) != taille_iv:
-                    self.entree_iv_chiffre.definir_octets(secrets.token_bytes(taille_iv))
-            except Exception:
-                self.entree_iv_chiffre.definir_octets(secrets.token_bytes(taille_iv))
+            self.entree_iv_chiffre._taille_gen = taille_iv
+            self.entree_iv_dechiffre._taille_gen = taille_iv
+            for iv_field in (self.entree_iv_chiffre, self.entree_iv_dechiffre):
+                try:
+                    if len(iv_field.vers_octets()) != taille_iv:
+                        iv_field.definir_octets(secrets.token_bytes(taille_iv))
+                except Exception:
+                    iv_field.definir_octets(secrets.token_bytes(taille_iv))
         self.choix_padding.setVisible(a_padding)
 
     def _construire_cote_dechiffrement(self) -> QWidget:
@@ -1436,11 +1438,12 @@ class PanneauChiffrementSymetrique(QWidget):
         self.entree_cle_chiffre.definir_octets(secrets.token_bytes(self.config['default_key_size']))
         cote.body.addWidget(self.entree_cle_chiffre)
 
+        iv_size = self.config['iv_size_fn'](self.config['default_mode'])
         self.entree_iv_chiffre = ChampFormatte(
             'IV / Nonce :', texte_defaut='', format_defaut='Hexa',
-            taille_generation=16,
+            taille_generation=iv_size,
         )
-        self.entree_iv_chiffre.definir_octets(secrets.token_bytes(16))
+        self.entree_iv_chiffre.definir_octets(secrets.token_bytes(iv_size))
         cote.body.addWidget(self.entree_iv_chiffre)
 
         bouton_chiffrer = QPushButton('Chiffrer')

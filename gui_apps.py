@@ -458,12 +458,14 @@ class PanneauChatBluetooth(QWidget):
             if not self._central_ok:
                 manquant.append('bleak (client)')
             if not self._peripheral_ok:
-                manquant.append('bless (serveur)')
+                manquant.append('bless (serveur, necessite VS Build Tools sur Windows)')
             warning = QLabel(
                 'Dependances Bluetooth manquantes : '
                 + ', '.join(manquant)
-                + '. Installez les avec pip install bleak bless. Une carte '
-                'Bluetooth est requise.'
+                + '. Installez les avec : pip install bleak bless. '
+                'Sur Windows, bless necessite Visual Studio Build Tools '
+                '(aka.ms/vs/17/release/vs_buildtools.exe). '
+                'Le client BLE (bleak) est deja operationnel.'
             )
             warning.setWordWrap(True)
             warning.setStyleSheet(

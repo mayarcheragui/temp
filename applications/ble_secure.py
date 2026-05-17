@@ -55,6 +55,11 @@ def disponible_peripheral() -> bool:
         import bless  # noqa: F401
         return True
     except ImportError:
+        pass
+    try:
+        import winrt.windows.devices.bluetooth.genericattributeprofile  # noqa: F401
+        return True
+    except ImportError:
         return False
 
 
