@@ -4,46 +4,46 @@ CLI front-end mirroring the desktop GUI layout :
 - Branded header in French Blue.
 - Modules grouped by theme, displayed as a sidebar-style list.
 - Per-module choice between the pre-defined scenario and the
-  'Tester avec mes valeurs' interactive form (same SPECS as the GUI/TUI).
+  'Tester avec mes valeurs' interactive form (same SPECS as the GUI).
 """
 import importlib
 import sys
 
 
 MODULES = {
-    ("classical",  "caesar"):    ("classical.caesar",            "Caesar"),
-    ("classical",  "vigenere"):  ("classical.vigenere",          "Vigenere"),
+    ("classical",  "caesar"):    ("classical.caesar",            "César"),
+    ("classical",  "vigenere"):  ("classical.vigenere",          "Vigenère"),
     ("classical",  "hill"):      ("classical.hill",              "Hill"),
-    ("classical",  "otp"):       ("classical.otp",               "One-Time Pad"),
+    ("classical",  "otp"):       ("classical.otp",               "Masque jetable"),
     ("symmetric",  "rc4"):       ("symmetric.stream.rc4",        "RC4"),
     ("symmetric",  "des"):       ("symmetric.block.des",         "DES / 3DES"),
     ("symmetric",  "aes"):       ("symmetric.block.aes",         "AES"),
-    ("symmetric",  "finalists"): ("symmetric.block.aes_finalists", "AES finalists"),
+    ("symmetric",  "finalists"): ("symmetric.block.aes_finalists", "Finalistes AES"),
     ("asymmetric", "dh"):        ("asymmetric.diffie_hellman",   "Diffie-Hellman"),
     ("asymmetric", "rsa"):       ("asymmetric.rsa",              "RSA"),
     ("asymmetric", "elgamal"):   ("asymmetric.elgamal",          "ElGamal"),
-    ("asymmetric", "ecc"):       ("asymmetric.ecc",              "Elliptic curves"),
+    ("asymmetric", "ecc"):       ("asymmetric.ecc",              "Courbes elliptiques"),
     ("hashing",    "md5"):       ("hashing.md5",                 "MD5"),
     ("hashing",    "sha256"):    ("hashing.sha256",              "SHA-256"),
-    ("hashing",    "sha512"):    ("hashing.sha512",              "SHA-512 + comparison"),
+    ("hashing",    "sha512"):    ("hashing.sha512",              "SHA-512 + comparaison"),
     ("hashing",    "hmac"):      ("hashing.hmac",                "HMAC"),
     ("signatures", "rsa"):       ("signatures.rsa_signature",    "RSA (PKCS#1 v1.5 + PSS)"),
-    ("signatures", "elgamal"):   ("signatures.elgamal_sig",      "ElGamal signature"),
+    ("signatures", "elgamal"):   ("signatures.elgamal_sig",      "Signature ElGamal"),
     ("signatures",   "dsa_ecdsa"): ("signatures.dsa_ecdsa",         "DSA / ECDSA"),
-    ("applications", "tcp"):       ("applications.tcp_secure",      "TCP/IP secure channel"),
-    ("applications", "udp"):       ("applications.udp_chat",        "UDP secure chat"),
-    ("applications", "bluetooth"): ("applications.bluetooth_secure","Bluetooth (RFCOMM) secure channel"),
-    ("applications", "voting"):    ("applications.voting",          "Homomorphic e-voting"),
+    ("applications", "tcp"):       ("applications.tcp_secure",      "Canal sécurisé TCP/IP"),
+    ("applications", "udp"):       ("applications.udp_chat",        "Chat sécurisé UDP"),
+    ("applications", "bluetooth"): ("applications.bluetooth_secure","Canal sécurisé Bluetooth"),
+    ("applications", "voting"):    ("applications.voting",          "Vote homomorphe"),
 }
 
 
 THEMES = {
-    "classical":    "Classical ciphers",
-    "symmetric":    "Symmetric cryptography",
-    "asymmetric":   "Asymmetric cryptography",
-    "hashing":      "Hash functions",
-    "signatures":   "Digital signatures",
-    "applications": "Secure communication applications",
+    "classical":    "Chiffrement classique",
+    "symmetric":    "Cryptographie symétrique",
+    "asymmetric":   "Cryptographie asymétrique",
+    "hashing":      "Fonctions de hachage",
+    "signatures":   "Signatures numériques",
+    "applications": "Applications sécurisées",
 }
 
 THEME_ORDER = ["classical", "symmetric", "asymmetric", "hashing", "signatures", "applications"]

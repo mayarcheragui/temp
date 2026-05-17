@@ -1,12 +1,3 @@
-"""Reusable PySide6 widgets for algorithm panels.
-
-Provides:
-- FormatToggle: radio-like selector for Plain / Hex / Base64
-- FormatField: text input + format selector + optional Generate button
-- LabeledDropdown: label + QComboBox
-- SectionFrame: titled card grouping related fields
-- encode_to_bytes / decode_from_bytes : conversions between str representations
-"""
 import base64
 import os
 
@@ -25,401 +16,384 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+FORMATS_AFFICHAGE = ('Texte', 'Hexa', 'Base64')
 
-# Stylesheet applied directly to each QComboBox popup view. The global QSS
-# (QComboBox QAbstractItemView) does not always reach the popup on macOS with
-# Fusion style, which caused the popup to render as a tall French Blue strip.
-_COMBO_POPUP_STYLE = (
-    "QListView {"
-    "  background-color: #ffffff;"
-    "  color: #0f1e3a;"
-    "  border: 1px solid #c4cdd9;"
-    "  border-radius: 6px;"
-    "  padding: 4px;"
-    "  outline: none;"
-    "}"
-    "QListView::item {"
-    "  background-color: #ffffff;"
-    "  color: #0f1e3a;"
-    "  padding: 6px 12px;"
-    "  min-height: 22px;"
-    "  border: none;"
-    "}"
-    "QListView::item:hover {"
-    "  background-color: #e5f4e3;"
-    "  color: #003f91;"
-    "}"
-    "QListView::item:selected {"
-    "  background-color: #003f91;"
-    "  color: #ffffff;"
-    "}"
+STYLE_POPUP = (
+    'QListView {'
+    '  background-color: #ffffff;'
+    '  color: #0f1e3a;'
+    '  border: 1px solid #e2e8f0;'
+    '  border-radius: 6px;'
+    '  padding: 4px;'
+    '  outline: none;'
+    '}'
+    'QListView::item {'
+    '  background-color: #ffffff;'
+    '  color: #0f1e3a;'
+    '  padding: 6px 12px;'
+    '  min-height: 22px;'
+    '  border: none;'
+    '}'
+    'QListView::item:hover {'
+    '  background-color: #fce7f3;'
+    '  color: #d47ba0;'
+    '}'
+    'QListView::item:selected {'
+    '  background-color: #d47ba0;'
+    '  color: #ffffff;'
+    '}'
+)
+
+STYLE_PRINCIPAL = (
+    'QPushButton {'
+    '  background-color: #d47ba0;'
+    '  color: #ffffff;'
+    '  border: 1px solid #d47ba0;'
+    '  border-radius: 10px;'
+    '  padding: 12px 20px;'
+    '  font-weight: 700;'
+    '  font-size: 14px;'
+    '}'
+    'QPushButton:hover { background-color: #c06088; border-color: #c06088; }'
+    'QPushButton:pressed { background-color: #a84a72; }'
+    'QPushButton:disabled { background-color: #f9a8d4; border-color: #f9a8d4; }'
+    'QPushButton:focus { outline: none; }'
+)
+
+STYLE_SECONDAIRE = (
+    'QPushButton {'
+    '  background-color: #ffffff;'
+    '  color: #831843;'
+    '  border: 1px solid #f9a8d4;'
+    '  border-radius: 8px;'
+    '  padding: 7px 14px;'
+    '  font-weight: 600;'
+    '}'
+    'QPushButton:hover { border-color: #d47ba0; }'
+    'QPushButton:focus { outline: none; }'
+)
+
+STYLE_BOUTONS = (
+    'QPushButton {'
+    '  background-color: #ffffff;'
+    '  color: #831843;'
+    '  border: 1px solid #f9a8d4;'
+    '  border-radius: 8px;'
+    '  padding: 6px 14px;'
+    '  font-weight: 600;'
+    '}'
+    'QPushButton:hover { border-color: #d47ba0; }'
+    'QPushButton:checked {'
+    '  background-color: #d47ba0;'
+    '  color: #ffffff;'
+    '  border-color: #d47ba0;'
+    '}'
+    'QPushButton:focus { outline: none; }'
 )
 
 
-# Pill-style toggle: each option is a small checkable button.
-PRIMARY_BUTTON_STYLE = (
-    "QPushButton {"
-    "  background-color: #003f91;"
-    "  color: #ffffff;"
-    "  border: 1px solid #003f91;"
-    "  border-radius: 8px;"
-    "  padding: 12px 20px;"
-    "  font-weight: 700;"
-    "  font-size: 14px;"
-    "}"
-    "QPushButton:hover { background-color: #002a66; border-color: #002a66; }"
-    "QPushButton:pressed { background-color: #001f4d; }"
-    "QPushButton:disabled { background-color: #94a3b8; border-color: #94a3b8; }"
-    "QPushButton:focus { outline: none; }"
-)
+def encoder_octets(texte, fmt):
+    if fmt == 'Texte':
+        return texte.encode('utf-8')
+    if fmt == 'Hexa':
+        return bytes.fromhex(texte.replace(' ', '').replace(':', ''))
+    if fmt == 'Base64':
+        return base64.b64decode(texte)
+    raise ValueError(f'Format inconnu : {fmt}')
 
 
-SECONDARY_BUTTON_STYLE = (
-    "QPushButton {"
-    "  background-color: #ffffff;"
-    "  color: #003f91;"
-    "  border: 1px solid #c4cdd9;"
-    "  border-radius: 6px;"
-    "  padding: 7px 14px;"
-    "  font-weight: 600;"
-    "}"
-    "QPushButton:hover { border-color: #5da9e9; }"
-    "QPushButton:focus { outline: none; }"
-)
+def decoder_texte(donnees, fmt):
+    if fmt == 'Texte':
+        try:
+            return donnees.decode('utf-8')
+        except UnicodeDecodeError:
+            return donnees.decode('utf-8', errors='replace')
+    if fmt == 'Hexa':
+        return donnees.hex()
+    if fmt == 'Base64':
+        return base64.b64encode(donnees).decode('ascii')
+    raise ValueError(f'Format inconnu : {fmt}')
 
 
-_PILL_STYLE = (
-    "QPushButton {"
-    "  background-color: #ffffff;"
-    "  color: #0f1e3a;"
-    "  border: 1px solid #c4cdd9;"
-    "  border-radius: 6px;"
-    "  padding: 6px 14px;"
-    "  font-weight: 600;"
-    "}"
-    "QPushButton:hover { border-color: #5da9e9; }"
-    "QPushButton:checked {"
-    "  background-color: #003f91;"
-    "  color: #ffffff;"
-    "  border-color: #003f91;"
-    "}"
-    "QPushButton:focus { outline: none; }"
-)
-
-
-class PillToggle(QWidget):
-    """Group of mutually-exclusive pill buttons (replaces radios)."""
-
+class BoutonsExclusifs(QWidget):
     changed = Signal(str)
 
-    def __init__(self, options: list[str], default: str | None = None, parent=None):
+    def __init__(self, options, defaut=None, parent=None):
         super().__init__(parent)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
 
-        self._group = QButtonGroup(self)
-        self._group.setExclusive(True)
-        self._buttons: dict[str, QPushButton] = {}
+        self._groupe = QButtonGroup(self)
+        self._groupe.setExclusive(True)
+        self._boutons = {}
+
         for opt in options:
             btn = QPushButton(opt)
             btn.setCheckable(True)
-            btn.setStyleSheet(_PILL_STYLE)
+            btn.setStyleSheet(STYLE_BOUTONS)
             btn.setCursor(self.cursor())
-            self._group.addButton(btn)
-            self._buttons[opt] = btn
-            btn.toggled.connect(self._on_toggle)
+            self._groupe.addButton(btn)
+            self._boutons[opt] = btn
+            btn.toggled.connect(self._quand_bascule)
             layout.addWidget(btn)
+
         layout.addStretch(1)
 
-        if default is not None and default in self._buttons:
-            self._buttons[default].setChecked(True)
+        if defaut is not None and defaut in self._boutons:
+            self._boutons[defaut].setChecked(True)
         elif options:
-            self._buttons[options[0]].setChecked(True)
+            self._boutons[options[0]].setChecked(True)
 
-    def _on_toggle(self, checked: bool):
-        if checked:
-            self.changed.emit(self.value())
+    def _quand_bascule(self, coche):
+        if coche:
+            self.changed.emit(self.valeur())
 
-    def value(self) -> str:
-        for opt, btn in self._buttons.items():
+    def valeur(self):
+        for opt, btn in self._boutons.items():
             if btn.isChecked():
                 return opt
-        return next(iter(self._buttons))
+        return next(iter(self._boutons))
 
-    def set_value(self, opt: str):
-        if opt in self._buttons:
-            self._buttons[opt].setChecked(True)
+    def definir_valeur(self, opt):
+        if opt in self._boutons:
+            self._boutons[opt].setChecked(True)
 
-    def set_options(self, options: list[str], keep: bool = True):
-        current = self.value() if keep else None
-        # Remove existing
-        for btn in list(self._buttons.values()):
-            self._group.removeButton(btn)
+    def definir_options(self, options, garder=True):
+        courant = self.valeur() if garder else None
+
+        for btn in list(self._boutons.values()):
+            self._groupe.removeButton(btn)
             btn.setParent(None)
             btn.deleteLater()
-        self._buttons.clear()
+
+        self._boutons.clear()
         layout = self.layout()
-        # Recreate
+
         for opt in options:
             btn = QPushButton(opt)
             btn.setCheckable(True)
-            btn.setStyleSheet(_PILL_STYLE)
-            self._group.addButton(btn)
-            self._buttons[opt] = btn
-            btn.toggled.connect(self._on_toggle)
+            btn.setStyleSheet(STYLE_BOUTONS)
+            self._groupe.addButton(btn)
+            self._boutons[opt] = btn
+            btn.toggled.connect(self._quand_bascule)
             layout.insertWidget(layout.count() - 1, btn)
-        if current and current in self._buttons:
-            self._buttons[current].setChecked(True)
+
+        if courant and courant in self._boutons:
+            self._boutons[courant].setChecked(True)
         elif options:
-            self._buttons[options[0]].setChecked(True)
+            self._boutons[options[0]].setChecked(True)
 
 
-FORMATS = ("Plain", "Hex", "Base64")
+class SelecteurFormat(BoutonsExclusifs):
+    def __init__(self, defaut='Texte', parent=None):
+        super().__init__(list(FORMATS_AFFICHAGE), defaut=defaut, parent=parent)
 
 
-def encode_to_bytes(text: str, fmt: str) -> bytes:
-    """Convert a user-entered string into raw bytes per the chosen format."""
-    if fmt == "Plain":
-        return text.encode("utf-8")
-    if fmt == "Hex":
-        return bytes.fromhex(text.replace(" ", "").replace(":", ""))
-    if fmt == "Base64":
-        return base64.b64decode(text)
-    raise ValueError(f"Format inconnu : {fmt}")
+class ZoneSortie(QWidget):
+    def __init__(self, label, format_defaut='Hexa', parent=None):
+        super().__init__(parent)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(2)
+
+        entete = QHBoxLayout()
+        entete.addWidget(QLabel(label))
+        entete.addStretch(1)
+
+        self._copier = QPushButton('Copier')
+        self._copier.setMaximumWidth(80)
+        self._copier.clicked.connect(self._copier_texte)
+        entete.addWidget(self._copier)
+        outer.addLayout(entete)
+
+        self._saisie = QPlainTextEdit()
+        self._saisie.setReadOnly(True)
+        self._saisie.setMaximumHeight(200)
+        outer.addWidget(self._saisie)
+
+        ligne_format = QHBoxLayout()
+        ligne_format.setSpacing(6)
+        ligne_format.addWidget(QLabel('Format :'))
+        self._selecteur = SelecteurFormat(defaut=format_defaut)
+        self._selecteur.changed.connect(self._changement_format)
+        ligne_format.addWidget(self._selecteur)
+        outer.addLayout(ligne_format)
+
+        self._brut = None
+        self._fmt = format_defaut
+
+    def _copier_texte(self):
+        from PySide6.QtGui import QGuiApplication
+        QGuiApplication.clipboard().setText(self._saisie.toPlainText())
+
+    def _changement_format(self, fmt):
+        self._fmt = fmt
+        if self._brut is not None:
+            self._saisie.setPlainText(decoder_texte(self._brut, fmt))
+
+    def definir_octets(self, donnees):
+        self._brut = donnees
+        self._saisie.setPlainText(decoder_texte(donnees, self._fmt))
+
+    def definir_texte(self, texte):
+        self._brut = texte.encode('utf-8', errors='replace')
+        self._saisie.setPlainText(texte)
+
+    def vers_octets(self):
+        return self._brut or b''
+
+    def texte(self):
+        return self._saisie.toPlainText()
+
+    def format(self):
+        return self._fmt
 
 
-def decode_from_bytes(data: bytes, fmt: str) -> str:
-    """Convert raw bytes into a printable string per the chosen format."""
-    if fmt == "Plain":
-        try:
-            return data.decode("utf-8")
-        except UnicodeDecodeError:
-            return data.decode("utf-8", errors="replace")
-    if fmt == "Hex":
-        return data.hex()
-    if fmt == "Base64":
-        return base64.b64encode(data).decode("ascii")
-    raise ValueError(f"Format inconnu : {fmt}")
-
-
-class FormatToggle(PillToggle):
-    """Pill toggle for the three formats : Plain | Hex | Base64."""
-
-    def __init__(self, default: str = "Plain", parent=None):
-        super().__init__(list(FORMATS), default=default, parent=parent)
-
-
-class FormatField(QWidget):
-    """Labeled text field + format toggle + optional Generate button.
-
-    The 'value' is exposed as raw bytes via to_bytes(); the textual
-    representation depends on the active format.
-    """
-
+class ChampFormatte(QWidget):
     def __init__(
         self,
-        label: str,
-        default_text: str = "",
-        default_format: str = "Hex",
-        generate_size: int | None = None,
-        multiline: bool = False,
+        label,
+        texte_defaut='',
+        format_defaut='Hexa',
+        taille_generation=None,
+        multiligne=False,
         parent=None,
     ):
         super().__init__(parent)
-        self._gen_size = generate_size
+        self._taille_gen = taille_generation
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(2)
 
-        header = QHBoxLayout()
-        header.setSpacing(8)
-        header.addWidget(QLabel(label))
-        header.addStretch(1)
-        if generate_size is not None:
-            self._btn_gen = QPushButton("Generate")
+        entete = QHBoxLayout()
+        entete.setSpacing(8)
+        entete.addWidget(QLabel(label))
+        entete.addStretch(1)
+
+        if taille_generation is not None:
+            self._btn_gen = QPushButton('Générer')
             self._btn_gen.setMaximumWidth(90)
-            self._btn_gen.clicked.connect(self._on_generate)
-            header.addWidget(self._btn_gen)
-        outer.addLayout(header)
+            self._btn_gen.clicked.connect(self._generer)
+            entete.addWidget(self._btn_gen)
 
-        if multiline:
-            self._edit: QLineEdit | QPlainTextEdit = QPlainTextEdit()
-            self._edit.setPlainText(default_text)
-            self._edit.setMaximumHeight(120)
+        outer.addLayout(entete)
+
+        if multiligne:
+            self._saisie = QPlainTextEdit()
+            self._saisie.setPlainText(texte_defaut)
+            self._saisie.setMaximumHeight(120)
         else:
-            self._edit = QLineEdit(default_text)
-        outer.addWidget(self._edit)
+            self._saisie = QLineEdit(texte_defaut)
 
-        format_row = QHBoxLayout()
-        format_row.setSpacing(6)
-        format_row.addWidget(QLabel("Format :"))
-        self._toggle = FormatToggle(default=default_format)
-        self._toggle.changed.connect(self._on_format_changed)
-        format_row.addWidget(self._toggle)
-        outer.addLayout(format_row)
+        outer.addWidget(self._saisie)
 
-        self._format = default_format
+        ligne_format = QHBoxLayout()
+        ligne_format.setSpacing(6)
+        ligne_format.addWidget(QLabel('Format :'))
+        self._selecteur = SelecteurFormat(defaut=format_defaut)
+        self._selecteur.changed.connect(self._changement_format)
+        ligne_format.addWidget(self._selecteur)
+        outer.addLayout(ligne_format)
 
-    def _on_generate(self):
-        if self._gen_size is None:
+        self._fmt = format_defaut
+
+    def _generer(self):
+        if self._taille_gen is None:
             return
-        raw = os.urandom(self._gen_size)
-        self.set_bytes(raw)
+        brut = os.urandom(self._taille_gen)
+        self.definir_octets(brut)
 
-    def _on_format_changed(self, new_fmt: str):
-        # Convert current display from old format to new format
-        current_text = self.text()
+    def _changement_format(self, nouveau_fmt):
+        texte_courant = self.texte()
         try:
-            data = encode_to_bytes(current_text, self._format)
-            new_text = decode_from_bytes(data, new_fmt)
-            self.set_text(new_text)
+            donnees = encoder_octets(texte_courant, self._fmt)
+            nouveau_texte = decoder_texte(donnees, nouveau_fmt)
+            self.definir_texte(nouveau_texte)
         except Exception:
-            # Invalid input under old format : just update format selector
             pass
-        self._format = new_fmt
+        self._fmt = nouveau_fmt
 
-    def text(self) -> str:
-        if isinstance(self._edit, QPlainTextEdit):
-            return self._edit.toPlainText()
-        return self._edit.text()
+    def texte(self):
+        if isinstance(self._saisie, QPlainTextEdit):
+            return self._saisie.toPlainText()
+        return self._saisie.text()
 
-    def set_text(self, text: str):
-        if isinstance(self._edit, QPlainTextEdit):
-            self._edit.setPlainText(text)
+    def definir_texte(self, texte):
+        if isinstance(self._saisie, QPlainTextEdit):
+            self._saisie.setPlainText(texte)
         else:
-            self._edit.setText(text)
+            self._saisie.setText(texte)
 
-    def to_bytes(self) -> bytes:
-        return encode_to_bytes(self.text(), self._format)
+    def vers_octets(self):
+        return encoder_octets(self.texte(), self._fmt)
 
-    def set_bytes(self, data: bytes):
-        self.set_text(decode_from_bytes(data, self._format))
+    def definir_octets(self, donnees):
+        self.definir_texte(decoder_texte(donnees, self._fmt))
 
-    def format(self) -> str:
-        return self._format
+    def format(self):
+        return self._fmt
 
 
-class LabeledDropdown(QWidget):
-    """Label + QComboBox horizontally aligned."""
-
+class ListeDeroulante(QWidget):
     changed = Signal(str)
 
-    def __init__(self, label: str, options: list[str], default: str | None = None, parent=None):
+    def __init__(self, label, options, defaut=None, parent=None):
         super().__init__(parent)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
         layout.addWidget(QLabel(label))
-        self._combo = QComboBox()
-        self._combo.addItems(options)
-        if default is not None and default in options:
-            self._combo.setCurrentText(default)
-        self._combo.currentTextChanged.connect(self.changed.emit)
-        # Force a QListView popup and style it directly so the dropdown
-        # renders as a clean white card on macOS / Fusion, instead of a
-        # tall blue strip painted with the selection color.
-        self._combo.setView(QListView())
-        self._combo.view().setStyleSheet(_COMBO_POPUP_STYLE)
-        self._combo.setMaxVisibleItems(8)
-        self._combo.setMinimumWidth(140)
-        self._combo.setMinimumHeight(28)
-        layout.addWidget(self._combo, stretch=1)
 
-    def value(self) -> str:
-        return self._combo.currentText()
+        self._liste = QComboBox()
+        self._liste.addItems(options)
 
-    def set_value(self, v: str):
-        self._combo.setCurrentText(v)
+        if defaut is not None and defaut in options:
+            self._liste.setCurrentText(defaut)
 
-    def set_options(self, options: list[str], keep: bool = True):
-        current = self._combo.currentText() if keep else None
-        self._combo.blockSignals(True)
-        self._combo.clear()
-        self._combo.addItems(options)
-        if current and current in options:
-            self._combo.setCurrentText(current)
-        self._combo.blockSignals(False)
+        self._liste.currentTextChanged.connect(self.changed.emit)
+        self._liste.setView(QListView())
+        self._liste.view().setStyleSheet(STYLE_POPUP)
+        self._liste.setMaxVisibleItems(8)
+        self._liste.setMinimumWidth(140)
+        self._liste.setMinimumHeight(28)
+        layout.addWidget(self._liste, stretch=1)
+
+    def valeur(self):
+        return self._liste.currentText()
+
+    def definir_valeur(self, v):
+        self._liste.setCurrentText(v)
+
+    def definir_options(self, options, garder=True):
+        courant = self._liste.currentText() if garder else None
+        self._liste.blockSignals(True)
+        self._liste.clear()
+        self._liste.addItems(options)
+        if courant and courant in options:
+            self._liste.setCurrentText(courant)
+        self._liste.blockSignals(False)
 
 
-class SectionFrame(QFrame):
-    """Titled card with vertical layout (use .body to add child widgets)."""
-
-    def __init__(self, title: str, parent=None):
+class CadreSection(QFrame):
+    def __init__(self, titre, parent=None):
         super().__init__(parent)
         self.setFrameShape(QFrame.Shape.StyledPanel)
-        self.setObjectName("SectionFrame")
+        self.setObjectName('CadreSection')
         self.setStyleSheet(
-            "#SectionFrame { background: #f8fafc; border: 1px solid #d6dde6;"
-            " border-radius: 6px; padding: 8px; }"
+            '#CadreSection { background: #ffffff; border: 1px solid #e2e8f0;'
+            ' border-radius: 8px; padding: 16px; }'
         )
+
         outer = QVBoxLayout(self)
         outer.setContentsMargins(10, 10, 10, 10)
         outer.setSpacing(8)
-        title_lbl = QLabel(title)
-        title_lbl.setStyleSheet("font-weight: 600; color: #003f91;")
-        outer.addWidget(title_lbl)
+
+        lbl_titre = QLabel(titre)
+        lbl_titre.setStyleSheet('font-weight: 600; color: #1e293b;')
+        outer.addWidget(lbl_titre)
+
         self.body = QVBoxLayout()
         self.body.setSpacing(10)
         outer.addLayout(self.body)
-
-
-class OutputArea(QWidget):
-    """Read-only output text area with format toggle and Copy button."""
-
-    def __init__(self, label: str, default_format: str = "Hex", parent=None):
-        super().__init__(parent)
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(2)
-        header = QHBoxLayout()
-        header.addWidget(QLabel(label))
-        header.addStretch(1)
-        self._copy = QPushButton("Copy")
-        self._copy.setMaximumWidth(70)
-        self._copy.clicked.connect(self._on_copy)
-        header.addWidget(self._copy)
-        outer.addLayout(header)
-
-        self._edit = QPlainTextEdit()
-        self._edit.setReadOnly(True)
-        self._edit.setMaximumHeight(160)
-        outer.addWidget(self._edit)
-
-        format_row = QHBoxLayout()
-        format_row.setSpacing(6)
-        format_row.addWidget(QLabel("Format :"))
-        self._toggle = FormatToggle(default=default_format)
-        self._toggle.changed.connect(self._on_format_changed)
-        format_row.addWidget(self._toggle)
-        outer.addLayout(format_row)
-
-        self._raw: bytes | None = None
-        self._format = default_format
-
-    def _on_copy(self):
-        from PySide6.QtGui import QGuiApplication
-        QGuiApplication.clipboard().setText(self._edit.toPlainText())
-
-    def _on_format_changed(self, fmt: str):
-        self._format = fmt
-        if self._raw is not None:
-            self._edit.setPlainText(decode_from_bytes(self._raw, fmt))
-
-    def set_bytes(self, data: bytes):
-        self._raw = data
-        self._edit.setPlainText(decode_from_bytes(data, self._format))
-
-    def set_text(self, text: str):
-        self._raw = text.encode("utf-8", errors="replace")
-        self._edit.setPlainText(text)
-
-    def to_bytes(self) -> bytes:
-        return self._raw or b""
-
-    def text(self) -> str:
-        return self._edit.toPlainText()
-
-    def format(self) -> str:
-        return self._format

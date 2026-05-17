@@ -1,6 +1,6 @@
 <p align="center">
   <h1 align="center">Crypto</h1>
-  <p align="center">A reference cryptography lab covering classical ciphers, symmetric/asymmetric primitives, hash functions, digital signatures, and secure communication applications — with CLI, TUI and desktop GUI.</p>
+  <p align="center">A reference cryptography lab covering classical ciphers, symmetric/asymmetric primitives, hash functions, digital signatures, and secure communication applications — with CLI and desktop GUI.</p>
 </p>
 
 <p align="center">
@@ -29,7 +29,6 @@ pip install -r requirements.txt
 
 # Run any of the three interfaces
 python main.py        # CLI menu
-python tui.py         # Terminal UI (Textual)
 python gui.py         # Desktop GUI (Qt / PySide6)
 ```
 
@@ -39,17 +38,17 @@ python gui.py         # Desktop GUI (Qt / PySide6)
 
 Each cryptographic algorithm is exposed as a pure-Python module with a public
 API (`chiffrer`, `dechiffrer`, `signer`, `verifier`, `chiffrer_bloc`, …) and a
-non-interactive `demo()` function. Three independent front-ends consume those
+non-interactive `demo()` function. Two independent front-ends consume those
 modules without duplicating any cryptographic code.
 
 ```
               ┌────────────────────────────────────────────┐
               │              user-facing layer             │
-              │  ┌────────┐   ┌────────┐   ┌──────────┐   │
-              │  │  CLI   │   │  TUI   │   │   GUI    │   │
-              │  │main.py │   │tui.py  │   │ gui.py   │   │
-              │  └────┬───┘   └────┬───┘   └─────┬────┘   │
-              └───────┴────────────┴─────────────┴────────┘
+              │  ┌────────┐   ┌──────────┐   │
+              │  │  CLI   │   │   GUI    │   │
+              │  │main.py │   │ gui.py   │   │
+              │  └────┬───┘   └─────┬────┘   │
+              └───────┴─────────────┴─────────┘
                             │ importlib + demo()
               ┌─────────────┴───────────────────────────────┐
               │            cryptographic modules            │
@@ -98,7 +97,6 @@ modules without duplicating any cryptographic code.
 | Pillow | 10+ |
 | twofish | 0.3+ |
 | pytest | 8+ |
-| textual (TUI) | 0.50+ |
 | PySide6 (GUI) | 6.5+ |
 
 ---
@@ -113,7 +111,7 @@ modules without duplicating any cryptographic code.
 - **TP4 — Hashing** — MD5 (5-message pipeline + avalanche), SHA-256 from scratch (10 NIST vectors + file integrity), SHA-512 (cross-comparison + 100 MB benchmark), HMAC from scratch (RFC 4231 vectors)
 - **TP5 — Digital signatures** — RSA PKCS#1 v1.5 + PSS, ElGamal signature, DSA + ECDSA on P-256/384/521
 - **TP6 — Secure communications** — RSA-OAEP + AES-CTR + HMAC-SHA256 channel; TCP/IP server-client, UDP authenticated chat, Bluetooth RFCOMM transport (pluggable), homomorphic e-voting (additive ElGamal)
-- **Three front-ends sharing the same UX** — CLI menu, Textual TUI, PySide6 desktop GUI. All three offer the **same two views per module** (pre-baked `Scenario` + `Tester avec mes valeurs` form) driven by a single `gui_specs.SPECS` table, and use the same Honeydew / Cool Sky / French Blue palette.
+- **Two front-ends sharing the same UX** — CLI menu and PySide6 desktop GUI. Both offer the **same two views per module** (pre-baked `Scenario` + `Tester avec mes valeurs` form) driven by a single `gui_specs.SPECS` table, and use the same Honeydew / Cool Sky / French Blue palette.
 - **118 tests** — `pytest` suite with NIST/RFC vectors, network round-trip, tampering rejection, vote tally
 - **Image visualisation** — PGM read/write helper (`common/pgm.py`) used by AES/DES to expose ECB pattern leakage
 
@@ -122,7 +120,6 @@ modules without duplicating any cryptographic code.
 | Module | Entry point | Description |
 |--------|-------------|-------------|
 | `main` | `python main.py` | Branded CLI menu — `Scenario` or interactive `Tester avec mes valeurs` |
-| `tui` | `python tui.py` | Textual TUI — sidebar tree + tabs (`Mes valeurs` / `Scenario`) + status bar |
 | `gui` | `python gui.py` | PySide6 desktop — branded toolbar, custom per-module panels, threaded workers |
 | `applications.tcp_secure` | `python -m applications.tcp_secure` | Standalone TCP secure echo server |
 | `applications.udp_chat` | `python -m applications.udp_chat` | Standalone UDP secure chat |
@@ -149,27 +146,10 @@ theme. After picking one, you can choose:
 | Key | Action |
 |-----|--------|
 | `s` | run the pre-baked `Scenario` (`demo()` output) |
-| `i` | open the form (`Tester avec mes valeurs`) — same fields as GUI/TUI |
+| `i` | open the form (`Tester avec mes valeurs`) — same fields as GUI |
 | `q` | back to the menu |
 
 ANSI colors auto-disable when stdout is not a TTY, so piping/redirecting stays clean.
-
-### TUI
-
-```sh
-python tui.py
-```
-
-Layout mirrors the GUI: branded top bar, sidebar tree of modules, two right-side
-tabs (`Tester avec mes valeurs` default + `Scenario`), status bar at the bottom.
-
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl+R` | Lancer scenario |
-| `Ctrl+L` | Effacer la sortie |
-| `i` / `s` | switch to `Mes valeurs` / `Scenario` tab |
-| `q` | Quitter |
-| `Enter` on a tree node | run that module |
 
 ### GUI
 
@@ -272,9 +252,8 @@ total = decompter(p, g, x, ballots, max_votants=5)  # -> 3
 ```
 crypto/
 ├── main.py                       # CLI menu + interactive form mode
-├── tui.py                        # Textual TUI (mirrors GUI layout)
 ├── gui.py                        # PySide6 desktop GUI
-├── gui_specs.py                  # Shared form descriptors + runners (used by CLI/TUI/GUI)
+├── gui_specs.py                  # Shared form descriptors + runners (used by CLI/GUI)
 ├── gui_widgets.py                # Reusable Qt widgets (FormatField, LabeledDropdown, ...)
 ├── gui_panels.py                 # Per-algorithm Qt panels (symmetric, asymmetric, hash, sig)
 ├── gui_apps.py                   # Application panels (TCP/UDP/Bluetooth chat, voting)
